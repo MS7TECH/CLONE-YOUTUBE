@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>YouTube Premium Clone</title>
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #f9f9f9;
+            --header-bg: rgba(255, 255, 255, 0.95);
+            --text-main: #0f0f0f;
+            --text-sec: #606060;
+            --accent: #ff0000;
+            --border: #e5e5e5;
+            --hover: #f2f2f2;
+            --card-bg: transparent;
+        }
+
+        [data-theme="dark"] {
+            --bg-color: #0f0f0f;
+            --header-bg: rgba(15, 15, 15, 0.95);
+            --text-main: #ffffff;
+            --text-sec: #aaaaaa;
+            --border: #333333;
+            --hover: #272727;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Roboto', sans-serif; transition: all 0.2s ease-out; }
+
+        body { background-color: var(--bg-color); color: var(--text-main); overflow-x: hidden; }
+
+        /* --- HEADER PREMIUM --- */
+        header {
+            position: fixed; top: 0; width: 100%; height: 56px;
+            background: var(--header-bg); backdrop-filter: blur(10px);
+            display: flex; justify-content: space-between; align-items: center;
+            padding: 0 20px; z-index: 1000; border-bottom: 1px solid var(--border);
+        }
+
+        .logo-section { display: flex; align-items: center; gap: 18px; }
+        .logo { width: 95px; cursor: pointer; }
+        [data-theme="dark"] .logo { filter: invert(1) brightness(2); }
+
+        .search-box {
+            display: flex; align-items: center; flex: 0 1 600px;
+            background: var(--bg-color); border: 1px solid var(--border);
+            border-radius: 40px; padding-left: 15px; overflow: hidden;
+        }
+        .search-box input {
+            flex: 1; border: none; background: transparent; padding: 10px;
+            color: var(--text-main); font-size: 16px; outline: none;
+        }
+        .search-box button {
+            width: 60px; background: var(--hover); border: none; border-left: 1px solid var(--border);
+            cursor: pointer; color: var(--text-main); height: 40px;
+        }
+
+        /* --- SIDEBAR --- */
+        .sidebar {
+            width: 240px; height: calc(100vh - 56px); position: fixed;
+            top: 56px; padding: 12px; overflow-y: auto; background: var(--bg-color);
+        }
+        .nav-link {
+            display: flex; align-items: center; gap: 20px; padding: 12px;
+            text-decoration: none; color: var(--text-main); border-radius: 8px;
+            font-size: 14px; font-weight: 400;
+        }
+        .nav-link:hover { background: var(--hover); }
+        .nav-link.active { background: var(--hover); font-weight: 500; }
+        .nav-link i { font-size: 20px; width: 24px; text-align: center; }
+
+        /* --- CATEGORIAS --- */
+        .categories {
+            position: fixed; top: 56px; left: 240px; right: 0;
+            height: 56px; background: var(--header-bg);
+            display: flex; align-items: center; gap: 12px; padding: 0 24px;
+            overflow-x: auto; z-index: 900;
+        }
+        .tag {
+            background: var(--hover); padding: 6px 15px; border-radius: 8px;
+            font-size: 14px; white-space: nowrap; cursor: pointer; font-weight: 500;
+        }
+        .tag.active { background: var(--text-main); color: var(--bg-color); }
+
+        /* --- CONTEÚDO --- */
+        main { margin-left: 240px; margin-top: 112px; padding: 24px; }
+        .video-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 24px;
+        }
+
+        .video-card { cursor: pointer; border-radius: 12px; overflow: hidden; }
+        .video-card:hover .thumbnail { transform: scale(1.03); border-radius: 0; }
+        
+        .thumb-wrapper { position: relative; border-radius: 12px; overflow: hidden; }
+        .thumbnail { width: 100%; aspect-ratio: 16/9; object-fit: cover; }
+        .duration {
+            position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.8);
+            color: white; padding: 2px 5px; border-radius: 4px; font-size: 12px;
+        }
+
+        .info-grid { display: flex; gap: 12px; margin-top: 12px; }
+        .avatar { width: 36px; height: 36px; border-radius: 50%; object-fit: cover; }
+        .v-title { font-size: 15px; font-weight: 600; line-height: 1.4; margin-bottom: 5px; }
+        .v-meta { font-size: 13px; color: var(--text-sec); }
+
+        /* --- MODAL PLAYER (PREMIUM) --- */
+        #playerModal {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.95); display: none; z-index: 2000;
+            justify-content: center; align-items: center; padding: 20px;
+        }
+        .modal-content { width: 100%; max-width: 1000px; aspect-ratio: 16/9; background: #000; position: relative; }
+        .close-modal {
+            position: absolute; top: -40px; right: 0; color: white;
+            font-size: 30px; cursor: pointer; border: none; background: none;
+        }
+
+        @media (max-width: 1000px) {
+            .sidebar { width: 72px; }
+            .nav-link span { display: none; }
+            main, .categories { left: 72px; }
+        }
+    </style>
+</head>
+<body data-theme="light">
+
+    <header>
+        <div class="logo-section">
+            <button class="btn-icon" style="background:none; border:none; cursor:pointer; font-size:20px; color:var(--text-main)"><i class="fas fa-bars"></i></button>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/b/b8/YouTube_Logo_2017.svg" class="logo" alt="YouTube">
+        </div>
+        
+        <div class="search-box">
+            <input type="text" placeholder="Pesquisar">
+            <button aria-label="Pesquisar"><i class="fas fa-search"></i></button>
+        </div>
+
+        <div class="icons" style="display:flex; gap:20px; align-items:center">
+            <i class="fas fa-moon" id="themeBtn" style="cursor:pointer; font-size:18px"></i>
+            <i class="fas fa-bell" style="font-size:18px"></i>
+            <div style="width:32px; height:32px; border-radius:50%; background:var(--accent)"></div>
+        </div>
+    </header>
+
+    <aside class="sidebar">
+        <a href="#" class="nav-link active"><i class="fas fa-house"></i> <span>Início</span></a>
+        <a href="#" class="nav-link"><i class="fab fa-youtube"></i> <span>Shorts</span></a>
+        <a href="#" class="nav-link"><i class="fas fa-clapperboard"></i> <span>Inscrições</span></a>
+        <hr style="margin: 15px 0; border: 0; border-top: 1px solid var(--border)">
+        <a href="#" class="nav-link"><i class="fas fa-history"></i> <span>Histórico</span></a>
+        <a href="#" class="nav-link"><i class="fas fa-clock"></i> <span>Assistir mais tarde</span></a>
+    </aside>
+
+    <div class="categories">
+        <div class="tag active">Tudo</div>
+        <div class="tag">Música</div>
+        <div class="tag">Jogos</div>
+        <div class="tag">Mixes</div>
+        <div class="tag">Ao vivo</div>
+        <div class="tag">Educação</div>
+        <div class="tag">Novidades</div>
+    </div>
+
+    <main id="main-content">
+        <div class="video-grid" id="videoGrid">
+            </div>
+    </main>
+
+    <div id="playerModal">
+        <div class="modal-content">
+            <button class="close-modal" onclick="closePlayer()">&times;</button>
+            <iframe id="videoIframe" width="100%" height="100%" src="" frameborder="0" allowfullscreen></iframe>
+        </div>
+    </div>
+
+    <script>
+        const videoGrid = document.getElementById('videoGrid');
+        const themeBtn = document.getElementById('themeBtn');
+        const modal = document.getElementById('playerModal');
+        const iframe = document.getElementById('videoIframe');
+
+        // Alternar Tema
+        themeBtn.addEventListener('click', () => {
+            const current = document.body.getAttribute('data-theme');
+            const target = current === 'light' ? 'dark' : 'light';
+            document.body.setAttribute('data-theme', target);
+            themeBtn.className = target === 'light' ? 'fas fa-moon' : 'fas fa-sun';
+        });
+
+        // Mock de vídeos reais (IDs do YouTube)
+        const videos = [
+            { id: "aqz-KE-bpKQ", title: "Incrível: O futuro da IA em 2026", channel: "TechInsider", views: "1.2M", time: "12:45" },
+            { id: "5PSL938GaT0", title: "Lofi Hip Hop - Estudar e Relaxar", channel: "Lofi Girl", views: "45k", time: "LIVE" },
+            { id: "3JZ_D3ELwOQ", title: "Como construir um PC Gamer do zero", channel: "HardwareMaster", views: "890k", time: "22:10" },
+            { id: "M7lc1UVf-VE", title: "YouTube API Tutorial Completo", channel: "DevTube", views: "150k", time: "08:30" },
+            { id: "dQw4w9WgXcQ", title: "Música Premium 2026 - Top Hits", channel: "Vevo", views: "3.5B", time: "03:32" },
+            { id: "C0DPdy98e4c", title: "O que há de novo no Japão?", channel: "ViagemSempre", views: "200k", time: "15:15" }
+        ];
+
+        function loadVideos() {
+            // Loop para criar 12 cards
+            for(let i=0; i<12; i++) {
+                const v = videos[i % videos.length];
+                const card = document.createElement('div');
+                card.className = 'video-card';
+                card.innerHTML = `
+                    <div class="thumb-wrapper" onclick="openPlayer('${v.id}')">
+                        <img src="https://img.youtube.com/vi/${v.id}/maxresdefault.jpg" class="thumbnail" alt="Thumb">
+                        <span class="duration">${v.time}</span>
+                    </div>
+                    <div class="info-grid">
+                        <img src="https://i.pravatar.cc/150?u=${v.id}" class="avatar">
+                        <div class="text">
+                            <h3 class="v-title">${v.title}</h3>
+                            <p class="v-meta">${v.channel}</p>
+                            <p class="v-meta">${v.views} de visualizações • há 2 dias</p>
+                        </div>
+                    </div>
+                `;
+                videoGrid.appendChild(card);
+            }
+        }
+
+        function openPlayer(id) {
+            modal.style.display = 'flex';
+            iframe.src = `https://www.youtube.com/embed/${id}?autoplay=1`;
+            document.body.style.overflow = 'hidden'; // Trava o scroll
+        }
+
+        function closePlayer() {
+            modal.style.display = 'none';
+            iframe.src = "";
+            document.body.style.overflow = 'auto';
+        }
+
+        // Fechar modal ao clicar fora
+        modal.onclick = (e) => { if(e.target === modal) closePlayer(); };
+
+        loadVideos();
+    </script>
+</body>
+</html>
